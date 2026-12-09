@@ -43,10 +43,11 @@ export class InMemoryBackend implements AssetBackend {
     return bytes;
   }
 
-  async renew(address: string, additionalEpochs: number): Promise<{ expiresAt: number }> {
+  async renew(address: string, additionalDays: number, nowSeconds?: number): Promise<{ expiresAt: number }> {
     if (!this.blobs.has(address)) throw new Error(`${this.name}: blob not found: ${address}`);
-    const base = this.expiries.get(address) ?? Math.floor(Date.now() / 1000);
-    const expiresAt = base + additionalEpochs * 86400;
+    // The caller's clock wins; the wall clock is only the fallback for a bare call.
+    const base = this.expiries.get(address) ?? nowSeconds ?? Math.floor(Date.now() / 1000);
+    const expiresAt = base + additionalDays * 86400;
     this.expiries.set(address, expiresAt);
     return { expiresAt };
   }

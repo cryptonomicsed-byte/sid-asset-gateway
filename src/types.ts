@@ -62,7 +62,12 @@ export interface AssetBackend {
   put(bytes: Uint8Array): Promise<StoredBlob>;
   get(address: string): Promise<Uint8Array>;
   /** Renew storage ahead of expiry. Returns the new expiry when supported. */
-  renew?(address: string, additionalEpochs: number): Promise<{ expiresAt: number }>;
+  /**
+   * Extend storage by `additionalDays`. `nowSeconds` is the gateway's clock
+   * (epoch seconds); a backend that needs "now" must use it, never the wall
+   * clock, so renewals are testable and agree with the gateway's own times.
+   */
+  renew?(address: string, additionalDays: number, nowSeconds?: number): Promise<{ expiresAt: number }>;
 }
 
 /** Storage duration, renewal and recovery terms carried with every reference (§30). */

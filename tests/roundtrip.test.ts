@@ -136,9 +136,10 @@ test("recovery: retrieval survives losing one backend, fails loudly when both ar
   const checks = await gateway.verify(ref);
   assert.deepEqual(
     checks.map((c) => [c.backend, c.ok]),
+    // locations are listed primary first; Walrus is the primary for this class
     [
-      ["blossom", false],
       ["walrus", true],
+      ["blossom", false],
     ],
   );
 
@@ -147,7 +148,8 @@ test("recovery: retrieval survives losing one backend, fails loudly when both ar
     const backend = location.backend === "blossom" ? blossom : walrus;
     backend.delete(location.address);
   }
-  await assert.rejects(() => gateway.retrieve(ref), /retrieval failed on every location — blossom:.*walrus:/);
+  // Every location is named, in the order tried (primary first).
+  await assert.rejects(() => gateway.retrieve(ref), /retrieval failed on every location — walrus:.*blossom:/);
 });
 
 test("tampered storage is detected by the stored-hash check", async () => {
@@ -174,16 +176,22 @@ test("tampered storage is detected by the stored-hash check", async () => {
   assert.equal(result.source, "blossom");
   assert.deepEqual(result.plaintext, PLAINTEXT);
 
-  // Primary tampered too: fallback recovers, and both-tampered fails.
-  const blossomLocation = ref.mapping.locations.find((l) => l.backend === "blossom")!;
-  const bOriginal = await blossom.get(blossomLocation.address);
-  const bTampered = new Uint8Array(bOriginal);
+  // Primary (Blossom for video) tampered, Walrus copy intact: the fallback recovers.
+  const second = await gateway.store({ assetClass: "video", plaintext: PLAINTEXT });
+  const bLocation = second.ref.mapping.locations.find((l) => l.backend === "blossom")!;
+  const bTampered = new Uint8Array(await blossom.get(bLocation.address));
   bTampered[1] = bTampered[1]! ^ 0xff;
-  blossom.corrupt(blossomLocation.address, bTampered);
-
-  const fallback = await gateway.retrieve(ref, { from: "walrus" });
+  blossom.corrupt(bLocation.address, bTampered);
+  const fallback = await gateway.retrieve(second.ref);
   assert.equal(fallback.source, "walrus");
   assert.deepEqual(fallback.plaintext, PLAINTEXT);
+
+  // Both copies tampered: retrieval fails loudly and names both locations.
+  const wLocation = second.ref.mapping.locations.find((l) => l.backend === "walrus")!;
+  const wTampered = new Uint8Array(await walrus.get(wLocation.address));
+  wTampered[0] = wTampered[0]! ^ 0xff;
+  walrus.corrupt(wLocation.address, wTampered);
+  await assert.rejects(() => gateway.retrieve(second.ref), /retrieval failed on every location — blossom:.*walrus:/);
 });
 
 test("manifest entry from a real store never contains key material", async () => {
