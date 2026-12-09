@@ -7,6 +7,19 @@ export function sha256Hex(bytes: Uint8Array): string {
 }
 
 /**
+ * The SID boundary rule for hashes: bare lowercase hex SHA-256, 64 characters,
+ * no `sha256:` prefix (SID certificates and `sid-render-adapters` use bare hex).
+ * Input may carry the `sha256:` prefix or upper case; the output never does.
+ * Anything else is refused.
+ */
+export function bareHex(value: string): string {
+  const stripped = value.startsWith("sha256:") ? value.slice("sha256:".length) : value;
+  const lower = stripped.toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(lower)) throw new Error(`not a SHA-256 hash: ${value.slice(0, 80)}`);
+  return lower;
+}
+
+/**
  * Encrypt plaintext with AES-256-GCM. Encryption happens before any upload;
  * backends only ever receive `ciphertext`.
  */

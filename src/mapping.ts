@@ -1,3 +1,4 @@
+import { bareHex } from "./crypto.ts";
 import type { AssetClass, AssetId, BackendName, AddressMapping, StoredBlob } from "./types.ts";
 
 /**
@@ -36,7 +37,14 @@ export function buildMapping(assetId: AssetId, plaintextHash: string, locations:
   if (locations.length === 0) throw new Error("mapping requires at least one location");
   const seen = new Set(locations.map((l) => `${l.backend}:${l.address}`));
   if (seen.size !== locations.length) throw new Error("duplicate location in mapping");
-  return { assetId, plaintextHash, mappingVersion: 1, locations: [...locations] };
+  // Hashes are normalised to bare hex here, so everything downstream (retrieval
+  // checks, manifest, SID) sees one form whatever a backend or caller supplied.
+  return {
+    assetId,
+    plaintextHash: bareHex(plaintextHash),
+    mappingVersion: 1,
+    locations: locations.map((l) => ({ ...l, storedHash: bareHex(l.storedHash) })),
+  };
 }
 
 /** The location on a specific backend, or undefined when not stored there. */

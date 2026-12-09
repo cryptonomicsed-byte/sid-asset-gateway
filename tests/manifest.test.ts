@@ -37,7 +37,7 @@ const REF: AssetRef = {
 test("manifest entry carries hashes, references and storage terms", () => {
   const entry = buildManifestEntry(REF);
   assert.equal(entry.kind, "sid.asset-gateway/entry");
-  assert.equal(entry.plaintext_hash, `sha256:${"a".repeat(64)}`);
+  assert.equal(entry.plaintext_hash, "a".repeat(64));
   assert.equal(entry.locations.length, 2);
   assert.equal(entry.encryption.key_id, "gateway-key");
   assert.equal(entry.storage.duration_days, 365);
@@ -75,4 +75,16 @@ test("serialization is stable and re-checked for secrets", () => {
   assert.equal(serializeManifest([entry]), serializeManifest([entry]));
   const hostile = { ...entry, leak: { api_key: "k" } } as unknown as typeof entry;
   assert.throws(() => serializeManifest([hostile]), /forbidden field/);
+});
+
+test("manifest hashes are bare lowercase hex, even if the ref carries a sha256: prefix", () => {
+  const entry = buildManifestEntry(REF);
+  assert.equal(entry.plaintext_hash, "a".repeat(64));
+  assert.equal(entry.locations[0]?.stored_hash, "c".repeat(64));
+  const prefixed: AssetRef = {
+    ...REF,
+    mapping: { ...REF.mapping, plaintextHash: `sha256:${"A".repeat(64)}` },
+  };
+  assert.equal(buildManifestEntry(prefixed).plaintext_hash, "a".repeat(64));
+  assert.ok(!JSON.stringify(entry).includes("sha256:"));
 });
