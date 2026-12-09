@@ -203,6 +203,7 @@ export class AssetGateway {
    */
   async renew(ref: AssetRef, additionalDays?: number): Promise<RenewResult> {
     const days = additionalDays ?? ref.storage.durationDays;
+    const now = this.now();
     const renewed: BackendName[] = [];
     const skipped: BackendName[] = [];
     const expiries: number[] = [];
@@ -214,7 +215,7 @@ export class AssetGateway {
         expiries.push(location.expiresAt ?? ref.storage.expiresAt);
         continue;
       }
-      const result = await backend.renew(location.address, days);
+      const result = await backend.renew(location.address, days, now);
       renewed.push(location.backend);
       expiries.push(result.expiresAt);
     }

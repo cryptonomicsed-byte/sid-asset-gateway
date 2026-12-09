@@ -50,7 +50,9 @@ test("secret-shaped field names are refused at any depth", () => {
   assert.throws(() => assertNoSecrets({ api_key: "x" }), /forbidden field/);
   assert.throws(() => assertNoSecrets({ nested: [{ private_key: "x" }] }), /forbidden field/);
   assert.throws(() => assertNoSecrets({ storage: { password: "x" } }), /forbidden field/);
-  assert.throws(() => assertNoSecrets({ encryption: { key: "raw" } }), /forbidden field/);
+  assert.throws(() => assertNoSecrets({ encryption: { secret_key: "raw" } }), /forbidden field/);
+  // key *references* are fine: only the key_id name is used, never the key.
+  assert.doesNotThrow(() => assertNoSecrets({ encryption: { key_id: "gateway-key" } }));
 });
 
 test("PEM key material in a value is refused", () => {
