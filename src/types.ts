@@ -61,9 +61,9 @@ export interface AssetBackend {
   /** Encrypt-agnostic upload: the caller passes bytes already encrypted. */
   put(bytes: Uint8Array): Promise<StoredBlob>;
   get(address: string): Promise<Uint8Array>;
-  /** Renew storage ahead of expiry. Returns the new expiry when supported. */
   /**
-   * Extend storage by `additionalDays`. `nowSeconds` is the gateway's clock
+   * Renew storage ahead of expiry; returns the new expiry when supported.
+   * Extends storage by `additionalDays`. `nowSeconds` is the gateway's clock
    * (epoch seconds); a backend that needs "now" must use it, never the wall
    * clock, so renewals are testable and agree with the gateway's own times.
    */

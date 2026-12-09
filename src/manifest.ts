@@ -1,3 +1,4 @@
+import { bareHex } from "./crypto.ts";
 import type { AssetRef } from "./types.ts";
 
 /**
@@ -44,11 +45,11 @@ export function buildManifestEntry(ref: AssetRef): AssetManifestEntry {
     version: 1,
     asset_id: ref.assetId,
     asset_class: ref.assetClass,
-    plaintext_hash: `sha256:${ref.mapping.plaintextHash}`,
+    plaintext_hash: bareHex(ref.mapping.plaintextHash),
     locations: ref.mapping.locations.map((location) => ({
       backend: location.backend,
       uri: location.uri,
-      stored_hash: `sha256:${location.storedHash}`,
+      stored_hash: bareHex(location.storedHash),
       size_bytes: location.sizeBytes,
       ...(location.expiresAt !== undefined ? { expires_at: location.expiresAt } : {}),
     })),

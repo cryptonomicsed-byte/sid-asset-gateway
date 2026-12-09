@@ -74,3 +74,28 @@ test("URIs parse back to backend and native address", () => {
   assert.deepEqual(parseAssetUri("memory://walrus/abc"), { backend: "walrus", address: "abc" });
   assert.throws(() => parseAssetUri("ftp://nope"), /unrecognised/);
 });
+
+test("bareHex accepts a sha256: prefix and upper case, always emits bare lowercase hex", async () => {
+  const { bareHex } = await import("../src/crypto.ts");
+  const h = "ab".repeat(32);
+  assert.equal(bareHex(h), h);
+  assert.equal(bareHex(`sha256:${h}`), h);
+  assert.equal(bareHex(h.toUpperCase()), h);
+  for (const bad of ["", "sha256:", "abc", `sha512:${h}`, `${h}00`, "g".repeat(64)]) {
+    assert.throws(() => bareHex(bad), /not a SHA-256 hash/, bad);
+  }
+});
+
+test("buildMapping normalises prefixed hashes at the boundary", () => {
+  const h = "cd".repeat(32);
+  const loc: StoredBlob = {
+    backend: "blossom",
+    address: h,
+    uri: `https://blossom.example/${h}`,
+    storedHash: `sha256:${h}`,
+    sizeBytes: 1,
+  };
+  const m = buildMapping("asset_x", `sha256:${h}`, [loc]);
+  assert.equal(m.plaintextHash, h);
+  assert.equal(m.locations[0]?.storedHash, h);
+});
